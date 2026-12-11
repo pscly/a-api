@@ -1,4 +1,4 @@
-# dsh-api · AI 网关
+# a-api · AI 网关
 
 [![ci](https://github.com/pscly/a-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/a-api/actions/workflows/ci.yml)
 [![license: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
