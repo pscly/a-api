@@ -1,0 +1,123 @@
+{
+  "name": "a-apis",
+  "version": "0.2.2",
+  "description": "a-api: the New API gateway for DeepSeek Harness (DSH), published as a-apis. Sign in with the relay site account, get a working token automatically, and keep models, prices, quota, usage and diagnostics in one panel.",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./icon": "./assets/icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "assets/icon.svg",
+    "cordis.patch.yml",
+    "docs",
+    "locale",
+    "CHANGELOG.md",
+    "DEVELOPMENT.md",
+    "LICENSE",
+    "README.en.md",
+    "README.md",
+    "screenshots.json"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    },
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.1 <0.3.0"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.1.0 <5.0.0",
+    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.1 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.1 <0.3.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1 <0.3.0",
+    "@deepseek-ai/dsh-web": ">=0.2.2-rc.1 <0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-web": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@dsh-ai-providers/core": "0.7.0",
+    "@dsh-ai-providers/openai-compatible": "0.7.0"
+  },
+  "devDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "scripts": {
+    "test": "node scripts/check-unused.mjs && node test/all.mjs",
+    "test:smoke": "node test/smoke.mjs",
+    "test:edges": "node test/edges.mjs",
+    "test:client": "node test/client-load.mjs",
+    "link:host": "node scripts/link-host.mjs",
+    "check:unused": "node scripts/check-unused.mjs",
+    "check:dead-exports": "node scripts/check-dead-exports.mjs",
+    "check:links": "node scripts/check-links.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
+    "check:all": "node scripts/check-unused.mjs && node scripts/check-dead-exports.mjs && node scripts/check-links.mjs && node scripts/check-pack.mjs && node scripts/check-identity.mjs",
+    "shots:render": "node scripts/screenshots/render.mjs",
+    "shots:capture": "node scripts/screenshots/capture.mjs",
+    "check:identity": "node scripts/check-identity.mjs"
+  },
+  "keywords": [
+    "a-api",
+    "a-apis",
+    "dsh-api",
+    "dsh-apis",
+    "dsh",
+    "dshapi",
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "newapi",
+    "new-api",
+    "one-api",
+    "relay",
+    "gateway",
+    "llm",
+    "provider",
+    "openai-compatible",
+    "model-router",
+    "balance",
+    "recharge",
+    "quota"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pscly/a-api.git"
+  },
+  "homepage": "https://github.com/pscly/a-api#readme",
+  "bugs": {
+    "url": "https://github.com/pscly/a-api/issues"
+  },
+  "author": {
+    "name": "pscly",
+    "url": "https://github.com/pscly"
+  }
+}

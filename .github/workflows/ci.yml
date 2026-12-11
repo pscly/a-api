@@ -1,0 +1,48 @@
+# Everything here runs offline: the fake New API server in test/fake-world.mjs answers the routes,
+# so a red build means the plugin is wrong, never that a relay was down.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: 安装依赖
+        run: npm install --ignore-scripts --legacy-peer-deps
+
+      - name: 链接宿主包（测试要用 dsh-llm 等 peer 依赖）
+        # A DSH installed beside this package hoists its dependencies to node_modules/@deepseek-ai,
+        # so no DSH_PACKAGES override is needed; the script probes that location first.
+        run: |
+          npm install --no-save --ignore-scripts @deepseek-ai/dsh@0.2.2-rc.5
+          node scripts/link-host.mjs
+
+      - name: 静态检查
+        run: |
+          node scripts/check-unused.mjs
+          node scripts/check-dead-exports.mjs
+          node scripts/check-links.mjs
+
+      - name: 离线测试（面板渲染与适配器都必须真的跑）
+        env:
+          DSHAPI_REQUIRE_CLIENT: "1"
+          DSHAPI_REQUIRE_HOST: "1"
+        run: npm install --no-save --ignore-scripts react@18 react-dom@18 && node test/all.mjs
+
+      - name: 打包清单
+        run: node scripts/check-pack.mjs

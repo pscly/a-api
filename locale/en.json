@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "New API gateway (dsh-api)",
+    "description": "dsh-api: connect any New API relay to DSH. Sign in with the site account to get a working token, models and prices, with quota, usage, recharge and diagnostics in one panel.",
+    "detail": "docs/DETAIL.md"
+  }
+}

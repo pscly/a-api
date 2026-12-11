@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="dsh-api">
+  <title>dsh-api</title>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0F1115"/>
+  <!-- Three vendor lanes feeding one gateway port: the shape of a relay, not a generic cloud. -->
+  <g fill="none" stroke="#7AA5FF" stroke-width="3" stroke-linecap="round">
+    <path d="M15 20h10"/>
+    <path d="M15 32h10"/>
+    <path d="M15 44h10"/>
+  </g>
+  <rect x="25" y="14" width="10" height="36" rx="4" fill="#4176E6" opacity="0.18"/>
+  <rect x="25" y="14" width="10" height="36" rx="4" fill="none" stroke="#4176E6" stroke-width="3"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 26h8"/>
+    <path d="M43 20h6v24h-6"/>
+  </g>
+</svg>

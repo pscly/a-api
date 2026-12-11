@@ -1,0 +1,24 @@
+# dsh-api bundle layer.
+#
+# One plugin row: registers the `newapi` provider, its settings card, and the /api/dshapi/* routes
+# the panel talks to. `name` must be the FULL package specifier as installed in the profile's
+# node_modules; this package is unscoped, so the bare name is correct.
+#
+# To point it at your own site, override `apiBase` in the profile's own patch layer:
+#
+#   - id: llm-dshapi
+#     config:
+#       apiBase: "https://relay.example.com"
+#
+# `id` is the entry id below, not the package name and not the provider name. A wrong id is
+# ignored without an error, so verify with:
+#   curl -s -b cookies.txt http://127.0.0.1:PORT/api/dshapi/status | jq .data.apiBase
+- insert:
+    - id: llm-dshapi
+      name: "a-apis"
+      config:
+        # Replace with the site you actually use; nothing works until this is a real New API
+        # deployment (v1.0.0 or newer — the control plane needs the bearer-token login).
+        apiBase: "https://api.example.com"
+        keyName: "dsh"
+        keyGroup: ""
