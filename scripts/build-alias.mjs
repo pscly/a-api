@@ -48,8 +48,9 @@ if (name === undefined || destination === undefined) {
   process.exit(1);
 }
 
-if (!/^[a-z0-9][a-z0-9._-]*$/.test(name)) {
-  console.error(`包名不合法：${name}（npm 只接受小写字母、数字、. - _）`);
+// Unscoped: lowercase letters, digits, `. - _`. Scoped: `@scope/name`, each half the same rule.
+if (!/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(name)) {
+  console.error(`包名不合法：${name}（小写字母、数字、. - _；作用域写作 @scope/name）`);
   process.exit(1);
 }
 

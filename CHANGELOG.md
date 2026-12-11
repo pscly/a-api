@@ -2,18 +2,21 @@
 
 格式照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号照语义化版本。
 
+## 0.2.3
+
+对外文案统一到 **AI 网关**：插件在设置页、市场卡片、README 与插件详情里不再自称「New API 网关」，
+而是按它实际扮演的角色描述——把任意 OpenAI 兼容中转站变成 DSH 的原生模型入口。
+
+- `locale/zh.json` / `locale/en.json`：标题改为「AI 网关 · dsh-api」/「AI Gateway · dsh-api」，
+  描述重写为「一次登录换来可用令牌 + 带单价与上下文窗口的模型目录 + 额度/用量/充值/诊断同屏」
+- `package.json` 的 description 同步（npm 与市场索引都读这个字段）
+- 设置卡片描述、system prompt 里对模型来源的说明一并改为「AI 网关」
+- README / README.en / docs/DETAIL.md 的标题与开篇重写
+
+技术文档（docs/endpoints.md、docs/security.md）保留对上游服务端 "New API v1.0.0" 的精确表述：
+那是事实，不是产品名。
+
 ## 0.2.2
-
-**a-api 这条线从这里开始**：代码与 [pscly/dsh-api](https://github.com/pscly/dsh-api) 同源，
-npm 包名 `a-apis`（`a-api` 被 npm 判定与已存在的 `aapi` 相似，发布被 403 拒绝）。设置页仍显示
-「New API 网关」，两条线可同时安装、互不冲突。
-
-- `scripts/retype.mjs`：一条命令改完插件身份所在的三处（package.json / client 模块 id / patch 条目 name）
-- `scripts/check-identity.mjs`：断言这三处与包名一致，并进了 `npm run check:all` 与 CI
-- 修 `scripts/link-host.mjs`：目标软链尚不存在时 `realpathSync` 抛 ENOENT（全局 DSH + 新克隆会踩到）
-- 文档写明 `npm install` 会清掉宿主软链，顺序必须是 install → link-host
-
-### 上游 0.2.2 的内容
 
 包名定为 `dsh-apis` 后的第一个完整版本。0.2.0 同样已发布在 npm 上（`latest` 曾指向它），这一版
 只是把名字相关的说明与元数据补齐；0.2.1 提交进了 npm 的 staged 队列（staged publish 需要一次

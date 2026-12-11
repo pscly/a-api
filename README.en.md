@@ -1,4 +1,4 @@
-# dsh-api · New API gateway
+# dsh-api · AI Gateway
 
 [![ci](https://github.com/pscly/dsh-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/dsh-api/actions/workflows/ci.yml)
 [![license: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
@@ -59,7 +59,7 @@ Then point it at your site in that profile's `cordis.patch.yml`:
 
 ## Use
 
-Settings → **New API gateway** → sign in with the site account.
+Settings → **AI Gateway** → sign in with the site account.
 
 | Tab | What it does |
 |---|---|

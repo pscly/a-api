@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "New API 网关（dsh-api）",
-    "description": "dsh-api：把任意 New API 中转站接进 DSH。用站点账号密码登录即自动生成令牌、同步模型与价格，额度、用量、充值与诊断都在一个面板里。",
+    "title": "AI 网关 · dsh-api",
+    "description": "把任意 OpenAI 兼容中转站变成 DSH 的原生模型入口：站点账号登录即自动签发可用令牌，模型、单价、上下文窗口与能力同步到位，额度、用量、充值与链路诊断收在一个控制台里。",
     "detail": "docs/DETAIL.md"
   }
 }

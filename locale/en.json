@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "New API gateway (dsh-api)",
-    "description": "dsh-api: connect any New API relay to DSH. Sign in with the site account to get a working token, models and prices, with quota, usage, recharge and diagnostics in one panel.",
+    "title": "AI Gateway · dsh-api",
+    "description": "Turns any OpenAI-compatible relay into a native model endpoint for DSH: one site sign-in issues a working token, then models, prices, context windows and capabilities sync, with quota, usage, recharge and link diagnostics in one console.",
     "detail": "docs/DETAIL.md"
   }
 }
