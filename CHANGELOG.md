@@ -2,6 +2,16 @@
 
 格式照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号照语义化版本。
 
+## 0.2.4
+
+与上游 pscly/dsh-api 0.2.4 同步；补上 npm 命名规则的实测矩阵（`docs/aliases.md`）。
+
+`a-api` 这个名字**发不出去**，不是被抢注而是归一化撞名：npm 抹掉连字符后 `a-api` 等于已存在的
+`aapi`（2021 年发布、247 字节、2022 年后未更新），返回 `403 Package name too similar to existing
+package aapi`。同一条线上的 `a-apis` 可用，所以包名是它。
+
+对照组：`cn-api` 能发，因为归一化后的 `cnapi` 本身不存在。
+
 ## 0.2.3
 
 对外文案统一到 **AI 网关**：插件在设置页、市场卡片、README 与插件详情里不再自称「New API 网关」，
