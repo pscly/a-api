@@ -13,15 +13,29 @@
 
 ## 为什么两个 npm 名字都带 s
 
-npm 的相似名规则会把连字符抹掉再比对：
+npm 的相似名规则分两档，实测（2026-12-11，全部来自服务端 403 原话）：
+
+**一档：归一化后与现有包完全同名 → 硬拦。** 连字符被抹掉后撞上已存在的名字就没得谈：
+
+| 想用 | 归一化 | 结果 | 撞上谁 |
+|---|---|---|---|
+| `dsh-api` | `dshapi` | 已被占用（0.0.1 占位包） | dushaobindoudou |
+| `a-api` | `aapi` | 403 `too similar to existing package aapi` | `aapi@0.0.1`（247 字节，2021 年，2022 年后未更新） |
+| `s-api` | `sapi` | 403 `too similar` | `sapi` |
+| `cn-api` | `cnapi` | **通过** | 因为 `cnapi` 本身不存在 |
+
+**二档：短名的模糊判定。** 很短的名字会被拿去和 `cn`、`hapi`、`chai` 这类知名短包比：
 
 | 想用 | 结果 | 撞上谁 |
 |---|---|---|
-| `dsh-api` | 已被第三方以 `0.0.1`「name reserved」占位 | dushaobindoudou/dsh-api |
-| `dsh-apis` | **可用** | — |
-| `a-api` | 403 `too similar to existing package aapi` | `aapi@0.0.1`（tphp） |
-| `a-apis` | **可用** | — |
-| `s-api` | 403 `too similar` | `sapi` |
+| `cnapi` | 403 | `hapi`、`chai` |
+| `cnapis` | 403 | `cn` |
+| `cnai` | 403 | `cn`、`chai`、`ai`、`cli`、`cac`、`clui`、`ini`、`nan` |
+| `cnapigw` | **通过** | — |
+| `aapigw` | **通过** | — |
+
+**所以命名规律是**：带连字符且归一化后不与任何现有包同名的，能发（`cn-api`、`dsh-apis`、`a-apis`）；
+归一化后正好等于某个现有包的，发不出去（`dsh-api`、`a-api`、`s-api`）。
 
 同一机制此前还拦过 `dsh-cli`（撞 `dshcli`）、`dshcc`（撞 `dsh-cc`）、`sub2-api`（撞自有的 `sub2api`）。
 GitHub 仓库名不受这条规则约束，所以仓库可以叫 `a-api`、`dsh-api`。
