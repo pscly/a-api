@@ -1,6 +1,6 @@
 # dsh-api · AI 网关
 
-[![ci](https://github.com/pscly/dsh-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/dsh-api/actions/workflows/ci.yml)
+[![ci](https://github.com/pscly/a-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/a-api/actions/workflows/ci.yml)
 [![license: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](package.json)
 [![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%20..%200.3-4d6bfe.svg)](package.json)
@@ -29,10 +29,7 @@
 dsh plugin --profile <你的 profile> add a-apis
 ```
 
-> 这条线装的是 `a-apis`；`dsh-api` 那条线装 `dsh-apis`。同一份实现，两条发布线，装哪个都能用。
-> `a-api` 这个名字在 npm 上不可用（与已存在的 `aapi` 判定相似），所以包名是 `a-apis`。
-
-想跟着 main 走：`add github:pscly/a-api`。插件在设置页里显示为 **AI 网关**，设置项标签是 `dsh-api`。
+想跟着 main 走：`add github:pscly/a-api`。插件在设置页里显示为 **AI 网关**。
 
 然后在同一个 profile 的 `cordis.patch.yml` 里填站点地址：
 
