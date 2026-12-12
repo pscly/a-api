@@ -1,6 +1,6 @@
 # a-api · AI Gateway
 
-[![ci](https://github.com/pscly/dsh-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/dsh-api/actions/workflows/ci.yml)
+[![ci](https://github.com/pscly/a-api/actions/workflows/ci.yml/badge.svg)](https://github.com/pscly/a-api/actions/workflows/ci.yml)
 [![license: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](package.json)
 
@@ -33,7 +33,7 @@ This plugin turns those four chores into one sign-in:
 ## Install
 
 ```sh
-dsh plugin --profile <your-profile> add dsh-apis
+dsh plugin --profile <your-profile> add a-apis
 ```
 
 To track `main` instead: `add github:pscly/a-api`. The settings section is labelled `AI Gateway`.

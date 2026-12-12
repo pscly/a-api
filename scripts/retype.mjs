@@ -12,7 +12,7 @@
  * test; it refuses to write anything it could not find.
  *
  * Usage: node scripts/retype.mjs <包名>
- * @module a-api/scripts/retype
+ * @module dsh-apis/scripts/retype
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

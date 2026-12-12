@@ -1,6 +1,6 @@
 {
   "name": "a-apis",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "AI Gateway for DeepSeek Harness (DSH): connect any OpenAI-compatible relay with one site sign-in, get a working token automatically, and keep models, prices, context windows, quota, usage and diagnostics in one console.",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -26,7 +26,8 @@
     "screenshots.json"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.1 <0.3.0"
   },
   "dsh": {
     "bundle": {
@@ -76,11 +77,13 @@
     "check:dead-exports": "node scripts/check-dead-exports.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:pack": "node scripts/check-pack.mjs",
-    "check:all": "node scripts/check-unused.mjs && node scripts/check-dead-exports.mjs && node scripts/check-links.mjs && node scripts/check-pack.mjs",
+    "check:all": "node scripts/check-unused.mjs && node scripts/check-dead-exports.mjs && node scripts/check-links.mjs && node scripts/check-pack.mjs && node scripts/check-identity.mjs",
     "shots:render": "node scripts/screenshots/render.mjs",
-    "shots:capture": "node scripts/screenshots/capture.mjs"
+    "shots:capture": "node scripts/screenshots/capture.mjs",
+    "check:identity": "node scripts/check-identity.mjs"
   },
   "keywords": [
+    "a-apis",
     "dsh-api",
     "dsh-apis",
     "dshapi",

@@ -87,7 +87,18 @@ if (patchedClient === client) {
 }
 await writeFile(clientPath, patchedClient);
 
-// 3) bundle patch row name.
+// 3) README heading: a copy that still says "# dsh-api" ships the wrong product name to users.
+for (const readme of ["README.md", "README.en.md"]) {
+  const path = join(out, readme);
+  try {
+    const text = await readFile(path, "utf8");
+    await writeFile(path, text.replace(/^# [^\n]+? · /, `# ${name} · `));
+  } catch {
+    // A copy without that file is not an error; the rest of the manifest is what installs.
+  }
+}
+
+// 4) bundle patch row name.
 const patchPath = join(out, "cordis.patch.yml");
 const patch = await readFile(patchPath, "utf8");
 const patchedPatch = patch.replace(/(\n\s+name: )"[^"]+"/, `$1"${name}"`);

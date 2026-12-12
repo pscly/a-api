@@ -1,4 +1,4 @@
-# AI 网关 · dsh-api
+# AI 网关 · a-api
 
 把任意 OpenAI 兼容中转站变成 DSH 的原生模型入口。一次站点登录，换来一个真实可用的令牌、
 一份带单价与上下文窗口的模型目录，以及额度、用量、充值、链路诊断的同屏视图。
@@ -22,7 +22,7 @@
 1. 安装：
 
    ```sh
-   dsh plugin --profile <profile> add dsh-apis
+   dsh plugin --profile <profile> add a-apis
    ```
 
 2. 在 profile 的 `cordis.patch.yml` 里填站点地址：

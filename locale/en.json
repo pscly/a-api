@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "AI Gateway · dsh-api",
+    "title": "AI Gateway · a-apis",
     "description": "Turns any OpenAI-compatible relay into a native model endpoint for DSH: one site sign-in issues a working token, then models, prices, context windows and capabilities sync, with quota, usage, recharge and link diagnostics in one console.",
     "detail": "docs/DETAIL.md"
   }
