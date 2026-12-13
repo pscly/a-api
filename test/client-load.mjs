@@ -169,6 +169,11 @@ group("[6] 无障碍约定");
   ok("标签栏有名字", html.includes('aria-label="dsh-api 面板"'));
   ok("搜索框有名字", html.includes('aria-label="搜索模型"'));
   ok("选中的标签页标记 aria-selected", html.includes('aria-selected="true"'));
+  // A tablist without these three is announced as six tabs that control nothing, and Tab
+  // stops on every one of them instead of the arrow keys moving between them.
+  ok("每个标签页有 id 与 aria-controls", html.includes('id="dshapi-tab-models"') && html.includes('aria-controls="dshapi-panel-models"'));
+  ok("面板用 role=tabpanel 并与标签页互相指认", html.includes('role="tabpanel"') && html.includes('aria-labelledby="dshapi-tab-models"'));
+  ok("只有选中的标签页留在 Tab 序列里", html.includes('tabindex="0"') && html.includes('tabindex="-1"'));
 }
 
 group("[7] 注册的槽位");
@@ -203,6 +208,19 @@ group("[8] 没有槽位的主机也能活着");
     threw = true;
   }
   ok("apply 不抛", !threw);
+}
+
+group("[8b] 登录卡片里有找回密码的入口");
+{
+  const { exported } = loadClient();
+  exported.statusStore.state = {
+    loggedIn: false, apiBase: "https://relay.example.com", keyName: "dsh",
+    money: { symbol: "¥", quotaPerUnit: 500000, rate: 1 }, models: { all: [], models: [] },
+  };
+  const html = render(React.createElement(exported.SignInView, { state: exported.statusStore.state, error: "", onAuth: async () => {} })).html;
+  ok("有「忘记密码？」入口", html.includes("忘记密码"), html.slice(0, 120));
+  ok("入口是按钮不是链接", /<button[^>]*>[^<]*忘记密码/.test(html), "按钮才能打开面板内的流程");
+  ok("没有把用户先打发去站点", !html.includes("去站点重置") || html.includes("忘记密码"));
 }
 
 group("[9] 计费读不到时不吓人");

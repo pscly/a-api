@@ -63,6 +63,10 @@ export class FakeGateway {
     this.refreshToken = this._mintRefresh();
     /** Every request the fake saw, for assertions about what the plugin actually sent. */
     this.calls = [];
+    /** One live reset token per address, exactly like a one-time link. */
+    this.resetTokens = new Map();
+    /** Whether the last reset took the "mail a generated password" branch. */
+    this.resetEmailed = false;
     /** Set to a status code to make the next `/v1/*` answer fail. */
     this.nextInferenceFailure = undefined;
     /** Set to force the next control call to answer 401 once. */
@@ -148,6 +152,30 @@ export class FakeGateway {
     }
 
     if (url.pathname.startsWith("/v1/")) return this._inference(url.pathname, bearer);
+
+    // Password recovery, in the shape the real site answers: the send call is anonymous and always
+    // says success, the consume call needs both the address and the token.
+    if (url.pathname === "/api/reset_password" && method === "GET") {
+      const email = String(url.searchParams.get("email") ?? "").toLowerCase();
+      if (email !== "") this.resetTokens.set(email, "tok-" + email.length);
+      return this._json({ success: true, message: "" });
+    }
+    if (url.pathname === "/api/user/reset" && method === "POST") {
+      const email = String(body?.email ?? "").toLowerCase();
+      const expected = this.resetTokens.get(email);
+      if (expected === undefined || expected !== body?.token) {
+        return this._json({ success: false, message: "Password reset link is invalid or has expired" });
+      }
+      // One account on this fake, named by `username`; a real deployment looks it up by address.
+      if (email === String(this.username).toLowerCase() && typeof body?.password === "string" && body.password !== "") {
+        this.password = body.password;
+      }
+      // A real deployment mails a generated password when none was supplied; the fake records that
+      // it took the branch instead of inventing a mailbox.
+      this.resetEmailed = body?.password === undefined || body?.password === "";
+      this.resetTokens.delete(email);
+      return this._json({ success: true, message: "" });
+    }
 
     // Everything below is the control plane and needs a live bearer token.
     const authorized = this._checkBearer(bearer);

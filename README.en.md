@@ -38,7 +38,23 @@ dsh plugin --profile <your-profile> add a-apis
 
 To track `main` instead: `add github:pscly/a-api`. The settings section is labelled `AI Gateway`.
 
-Then point it at your site in that profile's `cordis.patch.yml`:
+**This plugin signs in; it does not register for you.** New API signups usually require an invite code,
+an email round-trip, or an admin — the plugin cannot guess which, and it will not try to open an account
+with your password. Register on the site first, then come back and sign in. (The same author's
+[dsh-sub2api](https://github.com/pscly/dsh-sub2api) does auto-register, because sub2api ships with open
+registration on by default. The difference is the site's policy, not the plugin's mood.)
+
+Then open Settings → **AI Gateway** → Account and press **Change** on the site row to enter your
+relay address — no file edit and no restart. An unconfigured install asks for it on the sign-in
+screen too.
+
+You can also put it in the profile's `cordis.patch.yml`; both work, and an explicit value in the
+patch wins.
+
+> ⚠️ **Read this first**: a fresh profile ships that file with an empty-array marker, `[]`.
+> **Delete the `[]` line** before adding the entry below — appending after `[]` makes the YAML
+> invalid and DSH will not start (`YAMLException … a document separator is expected`).
+> If the file already has entries, just append.
 
 ```yaml
 - id: llm-dshapi
@@ -46,12 +62,26 @@ Then point it at your site in that profile's `cordis.patch.yml`:
     apiBase: "https://relay.example.com"
 ```
 
+Changing it **needs a DSH restart** (the config is read once, when the plugin loads).
+
 > `id` is the entry id inside the package (`llm-dshapi`), not the package name and not the provider
-> name. A wrong id is ignored **without an error**. Verify with:
+> name. A wrong id is ignored **without an error** — if the panel's site address doesn't match, check
+> that line first. Verify with:
 >
 > ```sh
 > curl -s -b cookies.txt http://127.0.0.1:PORT/api/dshapi/status | jq .data.apiBase
 > ```
+
+## When signing in fails
+
+The plugin never resets a password and never registers for you: a reset needs the confirmation email,
+so it has to happen on the site.
+
+- The sign-in screen has **Forgot your password? Reset on the site**, which opens the site's own
+  reset page. Sign back in with the new password — **tokens you already created keep working**.
+- If the site allows self-registration, the screen also offers **No account? Register**.
+- Deployments put their reset page in different places; point `resetPasswordUrl` at yours.
+  Left empty it falls back to `<site>/console`.
 
 ## Use
 

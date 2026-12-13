@@ -141,7 +141,9 @@ export const STATUS = {
     defaultModelApplied: false,
   },
   feedbackEmail: "pscly@outlook.com",
-  version: "0.2.0",
+  // Where the sign-in screen's 忘记密码 link points; the real status derives it from apiBase.
+  resetPasswordUrl: "https://relay.example.com/console",
+  version: "0.3.2",
   site: { name: "SVP AI", version: "v1.0.0-rc.52", registerEnabled: true },
 };
 

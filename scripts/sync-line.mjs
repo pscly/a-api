@@ -99,7 +99,10 @@ async function edit(relative, pattern, replacement, what, optional = false) {
     return;
   }
   await writeFile(path, next);
-  log.push(`${relative}：${what} → ${name}`);
+  // Log the replacement, not the package name: several edits set the product title, and a log line
+  // claiming "→ a-apis" for a line that now says "a-api" sends the next reader hunting a bug.
+  const applied = typeof replacement === "string" ? replacement : what;
+  log.push(`${relative}：${what} → ${String(applied).slice(0, 42).replace(/\n/g, " ")}`);
 }
 
 // 1) package.json: identity, home, and the two engine fields the market reads.

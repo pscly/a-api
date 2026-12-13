@@ -80,6 +80,9 @@ function themeCss() {
 }
 
 const PAGES = [
+  // First run: what a new install actually shows. Worth a fixture of its own — it is the screen
+  // users meet before anything else works, and it is where the site address gets set.
+  { name: "panel-signin", tab: "account", title: "首次上手", signIn: true },
   { name: "panel-models", tab: "models", title: "模型市场" },
   { name: "panel-account", tab: "account", title: "账号与令牌" },
   { name: "panel-usage", tab: "usage", title: "用量" },
@@ -120,7 +123,9 @@ for (const page of PAGES) {
   // previous page's tab and data into this one.
   const { module, window } = loadClient();
   window.localStorage.setItem("dsh-api:tab", page.tab);
-  module.statusStore.state = STATUS;
+  module.statusStore.state = page.signIn === true
+    ? { ...STATUS, loggedIn: false, expired: false, unconfigured: true, apiBase: "https://api.example.com", hasKey: false, keyMasked: "", quota: null, usedQuota: null, shouldShowSignIn: true }
+    : STATUS;
   module.statusStore.error = "";
 
   // Tabs that fetch on mount need their data before render; SSR never runs effects, so `Section`

@@ -116,6 +116,7 @@ function routesFor(worldParts, overrides = {}) {
       return count;
     },
     probe: overrides.probe ?? (async () => ({ probed: [], failing: 0 })),
+    siteStore: overrides.siteStore,
     recentStreams: () => [],
     logger: { info() {}, warn() {} },
     version: "test",
@@ -289,6 +290,12 @@ group("[10] 错误信息翻译");
   matches("令牌到上限", /令牌数量到上限/, explainGatewayMessage("Maximum number of tokens reached (30)"));
   matches("名字太长", /令牌名称太长/, explainGatewayMessage("Token name is too long"));
   matches("兑换失败", /兑换失败/, explainGatewayMessage("Redemption failed, please try again later"));
+  // The site's generic sentence does not say which failure it was; the mapper must not
+  // invent a reason, and must use the specific one when the site does say it.
+  matches("兑换失败·站点没说原因", /没有说明具体原因/, explainGatewayMessage("Redemption failed, please try again later"));
+  matches("兑换失败·已使用", /已经被用过/, explainGatewayMessage("Redemption failed: 兑换码已使用"));
+  matches("兑换失败·已过期", /已经过期/, explainGatewayMessage("Redemption failed: code expired"));
+  matches("兑换失败·不存在", /不存在这个兑换码/, explainGatewayMessage("Redemption failed: code not found"));
   matches("来源被拒", /来源/, explainGatewayMessage("request origin is not allowed"));
   matches("模型没渠道", /渠道/, explainGatewayMessage("Model x is not configured for any group available to this request"));
   ok("未知句子原样返回", explainGatewayMessage("something new").includes("something new"));
@@ -688,5 +695,274 @@ group("[30] 健康探测的失败识别与状态归一");
   equal("窗口夹取是幂等的", clampContext(clampContext(5000)), 5000);
 }
 
+group("[31] 修复过的坑：占位站点要能被识别出来（否则新装用户只看到登不进去的框）");
+{
+  // A fresh install carries the shipped placeholder; the panel turns that into first-run guidance
+  // instead of showing api.example.com as if it were the user's own site.
+  equal("默认配置判定为未配置", resolveConfig({}).unconfigured, true);
+  equal("填了真实站点就不再是未配置", resolveConfig({ apiBase: "https://relay.example.com" }).unconfigured, false);
+  equal("末尾斜杠不影响判定", resolveConfig({ apiBase: "https://api.example.com/" }).unconfigured, true);
+
+  const parts = await world();
+  const call = caller(routesFor(parts, { config: { unconfigured: true } }));
+  const status = await call("/api/dshapi/status");
+  equal("status 里带上 unconfigured", status.body.data.unconfigured, true);
+
+  // A network failure against the placeholder must say so, not just "DNS 有问题". The fake site
+  // answers normally, so this drives a gateway that fails the way an unreachable host does.
+  const unreachable = {
+    async login() {
+      throw new GatewayError("和这个站点的连接没建立起来。可能是站点在重启、DNS/证书有问题", { code: "network" });
+    },
+  };
+  const offline = caller(routesFor({ ...parts, gateway: unreachable }, { config: { unconfigured: true } }));
+  const failed = await offline("/api/dshapi/auth", { method: "POST", body: { username: "a", password: "b" } });
+  equal("未配置时登录失败", failed.status, 400);
+  matches("错误里点明占位地址", /示例地址|api\.example\.com/, failed.body.error);
+}
+
+group("[32] 修复过的坑：登录失败也要带回分步结果");
+{
+  const parts = await world();
+  // provision() attaches `steps` to the error; the route used to serialise only {ok,error,code}, so
+  // the panel showed one sentence and the user could not tell which step had already happened.
+  const error = new GatewayError("创建令牌失败：账号的令牌数量到上限了", { code: "key_create_failed" });
+  error.steps = [
+    { id: "account", label: "账号", ok: true, detail: "someone" },
+    { id: "key-create", label: "创建令牌", ok: false, detail: "上限" },
+  ];
+  const routes = routesFor(parts, {
+    probe: async () => { throw error; },
+  });
+  const call = caller(routes);
+  const response = await call("/api/dshapi/diagnose/probe", { method: "POST", body: {} });
+  equal("失败仍是 400", response.status, 400);
+  ok("steps 被转发到响应里", Array.isArray(response.body.steps) && response.body.steps.length === 2);
+  equal("第一步标成成功", response.body.steps[0].ok, true);
+  equal("失败步骤的 id 保留", response.body.steps[1].id, "key-create");
+}
+
+group("[33] 修复过的坑：没有令牌时探测报可读错误，不是 ReferenceError");
+{
+  const parts = await world();
+  // `index.js` threw `GatewayError` without importing it: the user saw
+  // "GatewayError is not defined" from a button on the diagnostics page.
+  const call = caller(routesFor(parts));
+  const response = await call("/api/dshapi/diagnose/probe", { method: "POST", body: {} });
+  ok("不吐内部标识符", !/is not defined/.test(String(response.body.error ?? "")));
+}
+
+group("[34] 修复过的坑：复用来的令牌不能当成「插件自己建的」");
+{
+  // The delete button must never reach a token the user made by hand. Same name is not ownership —
+  // and a deleted secret cannot be recovered from the panel.
+  const parts = await world();
+  parts.fake.tokens.push({ id: 42, name: "dsh", key: "k".repeat(48), group: "", status: 1 });
+  const call = caller(routesFor(parts));
+  const auth = await call("/api/dshapi/auth", { method: "POST", body: { username: "user@example.com", password: "secret" } });
+  equal("登录成功", auth.status, 200);
+  ok("复用了账号里已有的令牌", parts.fake.tokens.length === 1);
+  equal("没有把复用的令牌记成 managed", parts.panel.managedKeyId(), undefined);
+
+  const removed = await call("/api/dshapi/key/delete", { method: "POST", body: {} });
+  equal("删除按钮拒绝操作非自建令牌", removed.status, 400);
+  equal("站点上的令牌还在", parts.fake.tokens.length, 1);
+}
+
+group("[35] 修复过的坑：站点地址能在面板里改（不必编辑 YAML）");
+{
+  const parts = await world();
+  const calls = [];
+  const store = {
+    apiBase: () => store.value ?? "",
+    value: "",
+    async setApiBase(next) { store.value = next; calls.push(next); },
+  };
+  const call = caller(routesFor(parts, { siteStore: store }));
+
+  const saved = await call("/api/dshapi/site/base", { method: "POST", body: { apiBase: "https://relay.example.com/" } });
+  equal("保存成功", saved.status, 200);
+  equal("末尾斜杠被归一化后存下来", store.value, "https://relay.example.com");
+  ok("落库了（面板下次读到的就是它）", store.value === "https://relay.example.com");
+
+  // Plain http to a remote host would put the password on the wire in clear text.
+  const insecure = await call("/api/dshapi/site/base", { method: "POST", body: { apiBase: "http://relay.example.com" } });
+  equal("拒绝非本机的 http", insecure.status, 400);
+  equal("说明为什么", insecure.body.code, "insecure_api_base");
+
+  const garbage = await call("/api/dshapi/site/base", { method: "POST", body: { apiBase: "not a url" } });
+  equal("拒绝看不懂的地址", garbage.status, 400);
+  equal("给的是可读原因", garbage.body.code, "invalid_api_base");
+
+  // Loopback over http is the development case and must stay allowed.
+  const local = await call("/api/dshapi/site/base", { method: "POST", body: { apiBase: "http://127.0.0.1:3000" } });
+  equal("本机 http 允许", local.status, 200);
+
+  // Changing the site must drop what belonged to the previous one.
+  parts.panel.state.visible = ["old-model"];
+  parts.panel.state.contextOverrides = { "old-model": 64000 };
+  const before = parts.fake.tokens.length;
+  const switched = await call("/api/dshapi/site/base", { method: "POST", body: { apiBase: "https://other.example.com" } });
+  equal("标记为已变更", switched.body.data.changed, true);
+  equal("旧站点的模型白名单被清掉", parts.panel.state.visible.length, 0);
+  equal("旧站点的窗口覆盖被清掉", Object.keys(parts.panel.state.contextOverrides).length, 0);
+  ok("站点令牌数量没被这次切换改动", parts.fake.tokens.length === before);
+}
+
+group("[36] 修复过的坑：忘记密码 / 注册要给出可点的出口");
+{
+  // The plugin cannot reset a password (that needs the mailbox) and should not register on the
+  // user's behalf, so the fix is a link to the right page — and a config knob, because every
+  // deployment puts its reset page somewhere else and there is no API to ask.
+  const parts = await world();
+
+  const byDefault = caller(routesFor(parts));
+  const plain = await byDefault("/api/dshapi/status");
+  equal("默认指向站点的 console", plain.body.data.resetPasswordUrl, `${SITE}/console`);
+
+  const configured = caller(routesFor(parts, { config: { resetPasswordUrl: "https://relay.example.com/reset" } }));
+  const custom = await configured("/api/dshapi/status");
+  equal("配置里写的地址优先", custom.body.data.resetPasswordUrl, "https://relay.example.com/reset");
+
+  // A trailing slash on apiBase must not produce `//console`.
+  const slashed = caller(routesFor(parts, { config: { apiBase: "https://relay.example.com/" } }));
+  const withSlash = await slashed("/api/dshapi/status");
+  equal("不会拼出双斜杠", withSlash.body.data.resetPasswordUrl, "https://relay.example.com/console");
+
+  // The reset link is only worth showing when the password is what failed.
+  const rejected = await byDefault("/api/dshapi/auth", { method: "POST", body: { username: "a", password: "b" } });
+  ok("登录被拒时带一个可用于提示的 code", typeof rejected.body.code === "string" && rejected.body.code !== "");
+}
+
 await home.cleanup();
+group("[14] 忘记密码走路由：不泄露账号，三种失败各说各的");
+{
+  const parts = await world();
+  // 让站点的两个端点在 fake 上可控
+  const gw = parts.gateway;
+  gw.forgotPassword = async () => ({ success: true, message: "" });
+  gw.resetPassword = async ({ token }) => {
+    if (token === "captcha") {
+      const error = new Error("Turnstile check failed");
+      error.code = "captcha_required";
+      throw error;
+    }
+    if (token === "stale") {
+      const error = new Error("Password reset link is invalid or has expired");
+      error.code = "reset_token_invalid";
+      throw error;
+    }
+    if (token === "fast") {
+      const error = new Error("Too many requests");
+      error.code = "reset_rate_limited";
+      throw error;
+    }
+    return { success: true, message: "" };
+  };
+  const routes = routesFor(parts);
+  const call = caller(routes);
+
+  const forgot = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "somebody@example.com" } });
+  equal("发链接成功", forgot.status, 200);
+  ok("回同一句话", /如果这个账号存在/.test(String(forgot.body.data.message)), String(forgot.body.data.message));
+
+  const empty = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "" } });
+  equal("空账号被挡", empty.status, 400);
+
+  const stale = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "a@b.c", token: "stale" } });
+  ok("过期链接给出重发指引", /无效或已过期/.test(String(stale.body.error)), String(stale.body.error));
+
+  const captcha = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "a@b.c", token: "captcha" } });
+  ok("人机验证说要回站点", /人机验证/.test(String(captcha.body.error)), String(captcha.body.error));
+
+  const fast = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "a@b.c", token: "fast" } });
+  equal("限流回 429", fast.status, 429, String(fast.body.error));
+
+  const link = await call("/api/dshapi/password/reset", {
+    method: "POST",
+    body: { email: "a@b.c", token: "https://relay.example.com/reset?token=tok-9&lang=zh", newPassword: "secret-1" },
+  });
+  equal("整条链接也能用", link.status, 200, JSON.stringify(link.body));
+
+  const short = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "a@b.c", token: "x", newPassword: "123" } });
+  ok("短密码本地拦下", short.status === 400 && /至少 6 位/.test(String(short.body.error)), String(short.body.error));
+}
+
+
+group("[38] 修复过的坑：网关封装层要转发面板用到的每个方法");
+{
+  // The routes call `gateway.*`, not `gateway.api.*`. `forgotPassword` had been added to the API
+  // object only, so pressing 「发送重置链接」 answered "gateway.forgotPassword is not a function" —
+  // the one moment where a dead button is least forgivable. `group [14]` stubs the method onto the
+  // fake gateway, which is exactly why the suite did not notice.
+  const parts = await world();
+  for (const method of ["forgotPassword", "resetPassword"]) {
+    equal(`封装层有 ${method}`, typeof parts.gateway[method], "function");
+  }
+  // And the routes must reach it: with no stub this time, the call is answered by the real wrapper.
+  const live = new NewApiGateway({
+    apiBase: () => SITE,
+    timeoutMs: () => 5000,
+    fetchImpl: async () => new Response(JSON.stringify({ success: true, message: "" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }),
+  });
+  const call = caller(routesFor({ ...parts, gateway: live }));
+  const sent = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "someone@example.com" } });
+  equal("发送重置成功", sent.status, 200);
+  ok("没有「不是函数」", !/is not a function/.test(JSON.stringify(sent.body)));
+}
+
+
+group("[39] 修复过的坑：站点没配邮件重置时说人话");
+{
+  // Measured on a real deployment: `GET /api/reset_password` answers "Password reset is not
+  // configured". Passing that through leaves an English sentence and no next step.
+  const parts = await world();
+  const gateway = {
+    async forgotPassword() {
+      const error = new Error("Password reset is not configured");
+      error.code = "reset_unavailable";
+      throw error;
+    },
+  };
+  const call = caller(routesFor({ ...parts, gateway }));
+  const response = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "a@b.c" } });
+  equal("失败状态", response.status, 400);
+  equal("归类为站点没开重置", response.body.code, "reset_unavailable");
+  ok("中文说明且给出下一步", /管理员|后台/.test(String(response.body.error)));
+  ok("不把英文原文丢给用户", !/not configured/i.test(String(response.body.error)));
+}
+
+group("[15] 找回密码全链路：发链接 → 提交 token → 能用新密码登录");
+{
+  const parts = await world();
+  const routes = routesFor(parts);
+  const call = caller(routes);
+
+  const sent = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "user@example.com" } });
+  equal("发送成功", sent.status, 200, JSON.stringify(sent.body));
+  ok("回固定那句话", /如果这个账号存在/.test(String(sent.body.data.message)), String(sent.body.data.message));
+  ok("假站点记下了 token", parts.gateway.api.deps.fetchImpl.resetTokens?.has?.("user@example.com") ?? parts.fake?.resetTokens?.has?.("user@example.com"), [...parts.fake.resetTokens.keys()].join(","));
+
+  // 错误 token
+  const bad = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "user@example.com", token: "nope" } });
+  ok("错 token 给出重发指引", /无效或已过期/.test(String(bad.body.error)), String(bad.body.error));
+
+  // 正确 token，留空密码（走「邮件发一个新密码」分支）
+  const token = parts.fake.resetTokens.get("user@example.com");
+  const done = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "user@example.com", token } });
+  equal("提交成功", done.status, 200, JSON.stringify(done.body));
+  ok("走的是「邮件发新密码」分支", parts.fake.resetEmailed === true, String(parts.gateway.resetEmailed));
+
+  // 再发一次，这次带密码：应当改掉真实密码，且新密码能登录
+  const again = await call("/api/dshapi/password/forgot", { method: "POST", body: { email: "user@example.com" } });
+  equal("可以再发", again.status, 200);
+  const token2 = parts.fake.resetTokens.get("user@example.com");
+  const setPwd = await call("/api/dshapi/password/reset", { method: "POST", body: { email: "user@example.com", token: token2, newPassword: "brand-new-9" } });
+  equal("带密码提交成功", setPwd.status, 200, JSON.stringify(setPwd.body));
+  ok("站点接受了新密码", parts.fake.password === "brand-new-9", parts.fake.password);
+}
+
 report();
